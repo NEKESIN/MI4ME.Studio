@@ -1,0 +1,222 @@
+/* Interface tokens. Canvas artwork and image pixels retain their own colors. */
+:root {
+  --accent: #238965;
+  --accent-on: #fff;
+  --accent-solid: var(--accent);
+  --accent-dark: #176c50;
+  --accent-pale: #e9f5ef;
+  --workspace-layer-bg: color-mix(in srgb, var(--accent) 22%, var(--surface-raised));
+  --accent-border: #b8d8c7;
+  --accent-hover: #176c50;
+  --accent-pressed: #12563f;
+  --accent-ink-base: #14231b;
+  --accent-ink-share: 40%;
+  --selected-bg: #edf6f1;
+  --selected-ink: #176c50;
+  --focus: #61ad8d;
+  --accent-hover-bg: color-mix(in srgb, var(--accent) 8%, var(--panel));
+  --popover-border: var(--line-strong);
+  --surface-raised: #fff;
+  --surface-soft: #f4f7f5;
+  --surface-hover: #eef3f0;
+  --surface-input: #fbfcfb;
+  --canvas-surface: #f1f3f2;
+  --canvas-dot: #cfd6d1;
+  --scroll-thumb: #c5cfc9;
+}
+:root[data-accent="#238965"] {
+  --accent-solid: color-mix(in srgb, var(--accent) 95%, black);
+}
+:root[data-accent]:not([data-accent="#238965"]), :root[data-appearance="dark"] {
+  --accent-dark: color-mix(in srgb, var(--accent) var(--accent-ink-share), var(--accent-ink-base));
+  --accent-pale: color-mix(in srgb, var(--accent) 12%, var(--surface-raised));
+  --accent-border: color-mix(in srgb, var(--accent) 48%, var(--surface-raised));
+  --accent-hover: color-mix(in srgb, var(--accent-solid) 85%, black);
+  --accent-pressed: color-mix(in srgb, var(--accent-solid) 78%, black);
+  --selected-bg: color-mix(in srgb, var(--accent) 15%, var(--surface-raised));
+  --selected-ink: var(--accent-dark);
+  --focus: var(--accent-dark);
+}
+:root[data-appearance="dark"] {
+  color-scheme: dark;
+  --ink: #e5e7e9;
+  --ink-soft: #bac0c5;
+  --muted: #939ba2;
+  --line: #363b40;
+  --line-strong: #484f55;
+  --panel: #25292d;
+  --app-bg: #202326;
+  --canvas: #1d2023;
+  --surface-raised: #2d3237;
+  --surface-soft: #292e32;
+  --surface-hover: #363c41;
+  --surface-input: #23272b;
+  --canvas-surface: #1d2023;
+  --canvas-dot: rgba(205,211,215,.3);
+  --scroll-thumb: #555d64;
+  --popover-border: #555d63;
+  --accent-hover-bg: color-mix(in srgb, var(--accent) 10%, var(--surface-raised));
+  --workspace-layer-bg: color-mix(in srgb, var(--accent) 20%, var(--surface-soft));
+  --accent-ink-base: #fff;
+  --accent-ink-share: 72%;
+  --shadow: 0 12px 40px rgba(0,0,0,.35);
+}
+
+.accent-swatches { display: flex; gap: 9px; padding: 10px 2px 2px; }
+.accent-swatches button { width: 26px; height: 26px; flex: none; padding: 0; border: 1px solid rgba(0,0,0,.12); border-radius: 5px; background: var(--swatch-color); cursor: pointer; }
+.accent-swatches button[aria-pressed="true"] { outline: 2px solid var(--ink-soft); outline-offset: 2px; }
+.accent-swatches button:hover:not(:disabled):not([aria-pressed="true"]) { border-color: var(--accent-border); box-shadow: 0 0 0 2px var(--accent-hover-bg); }
+.accent-swatches button:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+.appearance-settings { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 14px; }
+.appearance-settings .select-wrap { margin-top: 8px; }
+.destination-settings { margin-top: 14px; }
+
+button:focus-visible, input:focus-visible, select:focus-visible { outline-color: var(--focus); }
+.text-button, .reset-adjustments { color: var(--accent-dark); }
+.brand-mark span { color: var(--accent); }
+.destination-display { background: var(--accent-pale); border: 1px solid var(--accent-border); color: var(--ink-soft); }
+.button-primary, .export-split, .export-chevron { background: var(--accent-solid); color: var(--accent-on); }
+.button-primary { border-color: var(--accent-solid); box-shadow: 0 2px 5px color-mix(in srgb, var(--accent) 20%, transparent); }
+.button-primary .button-icon svg { stroke: var(--accent-on); }
+.button-primary:hover:not(:disabled), .export-chevron:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); }
+.button-primary:active, .export-chevron:active { background: var(--accent-pressed); border-color: var(--accent-pressed); }
+.export-chevron { border-left-color: color-mix(in srgb, var(--accent-on) 30%, transparent); }
+.layer-item.selected:not(.auto-frame-layer), .compare-button.active,
+.export-mode-menu button[aria-checked="true"], .tool-menu-item.active,
+.tool-caret.open, .tool-main.active + .tool-caret {
+  background: var(--selected-bg); color: var(--selected-ink); border-color: var(--accent-border);
+}
+.layer-item.selected:not(.auto-frame-layer) { border-color: var(--accent-border); }
+.layer-frame-thumb, .frame-layer .layer-name { color: var(--accent-dark); }
+.layer-frame-thumb, .count-pill { background: var(--accent-pale); }
+.count-pill { color: var(--accent-dark); }
+.apply-target { background: var(--accent-pale); border-color: var(--accent-border); }
+.target-avatar { background: var(--accent-pale); color: var(--accent-dark); }
+.lock-button.locked { background: var(--accent-pale); border-color: var(--accent-border); }
+.input-with-unit:focus-within, .adjustment-number:focus { border-color: var(--accent-border); }
+.check-row input:checked + .custom-check { background: var(--accent-solid); border-color: var(--accent-solid); }
+.check-row input:checked + .custom-check::after { border-color: var(--accent-on); }
+input[type=range] { background: linear-gradient(to right, var(--accent-pale), var(--accent-border)); }
+input[type=range]::-webkit-slider-thumb { box-shadow: 0 0 0 1px var(--accent-border), 0 1px 3px #0003; }
+input[type=range]::-moz-range-thumb { box-shadow: 0 0 0 1px var(--accent-border), 0 1px 3px #0003; }
+.compare-button:hover:not(.active):not(:disabled), .tool-menu-item:hover:not(.active):not(:disabled),
+.context-menu button:hover:not(:disabled), .secondary-action:hover:not(:disabled) {
+  background: var(--accent-hover-bg); color: var(--accent-dark); border-color: var(--accent-border);
+}
+.compare-button.active, .tool-menu-item.active { background: var(--selected-bg); color: var(--selected-ink); border-color: var(--accent-border); }
+.tool-main.active, .tool-main.active:hover:not(:disabled) { background: var(--accent-solid); color: var(--accent-on); }
+.tool-main.active:hover:not(:disabled) { background: var(--accent-hover); }
+.tool-main.active:active { background: var(--accent-pressed); }
+.tool-main:hover:not(.active):not(:disabled), .tool-caret:hover:not(.open):not(:disabled) { background: var(--accent-hover-bg); color: var(--accent-dark); }
+.tool-caret.open { background: var(--selected-bg); color: var(--selected-ink); }
+.tool-caret span, .section-chevron, .select-chevron { border-color: currentColor; }
+.packaging-control button[aria-pressed="true"] { background: var(--selected-bg); color: var(--selected-ink); }
+.tool-menu-item .menu-check { color: var(--accent-dark); }
+#watermarkToggle[aria-checked="true"] { background: var(--accent-solid); }
+#watermarkToggle[aria-checked="true"] span { background: var(--accent-on); }
+
+/* Dark surfaces are limited to editor chrome. Artwork, frames and previews keep their own styling. */
+:root[data-appearance="dark"] .button-quiet,
+:root[data-appearance="dark"] .secondary-action { background: var(--panel); color: var(--ink); border-color: var(--line-strong); }
+:root[data-appearance="dark"] .topbar { background: var(--panel); color: var(--ink); border-color: var(--line-strong); }
+:root[data-appearance="dark"] .settings-popover,
+:root[data-appearance="dark"] .export-mode-menu,
+:root[data-appearance="dark"] .tool-dock,
+:root[data-appearance="dark"] .tool-menu,
+:root[data-appearance="dark"] .context-menu,
+:root[data-appearance="dark"] .watermark-panel { background: var(--panel); color: var(--ink); border-color: var(--popover-border); }
+:root[data-appearance="dark"] .brand-mark { color: var(--ink); }
+:root[data-appearance="dark"] .project-name:hover:not(:disabled),
+:root[data-appearance="dark"] .button-quiet:hover:not(:disabled),
+:root[data-appearance="dark"] .settings-menu-button[aria-expanded="true"],
+:root[data-appearance="dark"] .icon-button:hover:not(:disabled),
+:root[data-appearance="dark"] .small-icon-button:hover:not(:disabled),
+:root[data-appearance="dark"] .zoom-button:hover:not(:disabled),
+:root[data-appearance="dark"] .tool-main:hover:not(.active):not(:disabled),
+:root[data-appearance="dark"] .tool-caret:hover:not(:disabled),
+:root[data-appearance="dark"] .toolbar-restore .toolbar-chevron:hover:not(:disabled) span,
+:root[data-appearance="dark"] .frame-preset:hover:not(:disabled),
+:root[data-appearance="dark"] .watermark-panel-heading button:hover:not(:disabled),
+:root[data-appearance="dark"] .watermark-logo-actions button:hover:not(:disabled) { background: var(--accent-hover-bg); border-color: var(--accent-border); }
+:root[data-appearance="dark"] .search-wrap,
+:root[data-appearance="dark"] .input-with-unit,
+:root[data-appearance="dark"] .lock-button,
+:root[data-appearance="dark"] .adjustment-number,
+:root[data-appearance="dark"] .select-wrap select,
+:root[data-appearance="dark"] .zoom-control,
+:root[data-appearance="dark"] .compare-button,
+:root[data-appearance="dark"] .watermark-field input,
+:root[data-appearance="dark"] .watermark-field select,
+:root[data-appearance="dark"] .watermark-logo-actions button,
+:root[data-appearance="dark"] .watermark-position-grid button,
+:root[data-appearance="dark"] .frame-background-field input[type="color"],
+:root[data-appearance="dark"] .custom-check,
+:root[data-appearance="dark"] .hint-key,
+:root[data-appearance="dark"] .button-small,
+:root[data-appearance="dark"] .packaging-control { background: var(--surface-input); border-color: var(--line-strong); color: var(--ink-soft); }
+:root[data-appearance="dark"] .rotation-editor input { background: var(--surface-soft); color: var(--ink-soft); border-color: var(--line); }
+:root[data-appearance="dark"] .rotation-editor, :root[data-appearance="dark"] .rotation-readout { background: var(--surface-raised); border-color: var(--popover-border); color: var(--ink); }
+:root[data-appearance="dark"] .apply-target { background: var(--accent-pale); border-color: var(--accent-border); }
+:root[data-appearance="dark"] .layer-frame-thumb { background: var(--accent-pale); color: var(--accent-dark); }
+:root[data-appearance="dark"] .count-pill { background: var(--accent-pale); color: var(--accent-dark); }
+:root[data-appearance="dark"] .canvas-area,
+:root[data-appearance="dark"] .canvas-grid-pattern { background-color: var(--canvas-surface); }
+:root[data-appearance="dark"] .canvas-grid-pattern { background-image: radial-gradient(var(--canvas-dot) .75px, transparent .75px); }
+:root[data-appearance="dark"] .toolbar-restore .toolbar-chevron span { background: var(--panel); border-color: var(--line-strong); }
+:root[data-appearance="dark"] .tool-main, :root[data-appearance="dark"] .tool-caret,
+:root[data-appearance="dark"] .tool-menu-item, :root[data-appearance="dark"] .context-menu button,
+:root[data-appearance="dark"] .frame-preset { color: var(--ink-soft); }
+:root[data-appearance="dark"] .tool-divider, :root[data-appearance="dark"] .tool-menu-separator { background: var(--line); }
+:root[data-appearance="dark"] .packaging-control button[aria-pressed="true"] { background: var(--selected-bg); color: var(--selected-ink); }
+:root[data-appearance="dark"] .layer-item:hover:not(.auto-frame-layer):not(.selected),
+:root[data-appearance="dark"] .layer-action:hover:not(:disabled), :root[data-appearance="dark"] .layer-disclosure:hover:not(:disabled) { background: var(--accent-hover-bg); }
+:root[data-appearance="dark"] .layer-name:not(.auto-frame-layer .layer-name),
+:root[data-appearance="dark"] .auto-frame-counts strong,
+:root[data-appearance="dark"] .empty-properties strong,
+:root[data-appearance="dark"] .rotation-editor, :root[data-appearance="dark"] .rotation-readout { color: var(--ink); }
+:root[data-appearance="dark"] .layer-size, :root[data-appearance="dark"] .eyebrow,
+:root[data-appearance="dark"] .layers-summary, :root[data-appearance="dark"] .field,
+:root[data-appearance="dark"] .slider-title, :root[data-appearance="dark"] .slider-range,
+:root[data-appearance="dark"] .frame-tool-note, :root[data-appearance="dark"] .frame-preset em,
+:root[data-appearance="dark"] .auto-frame-counts span,
+:root[data-appearance="dark"] .empty-properties, :root[data-appearance="dark"] .target-copy span,
+:root[data-appearance="dark"] .input-with-unit em { color: var(--muted); }
+:root[data-appearance="dark"] .auto-frame-layer .layer-size { color: #c0ceda; }
+:root[data-appearance="dark"] .property-section, :root[data-appearance="dark"] .frame-category,
+:root[data-appearance="dark"] .auto-frame-counts, :root[data-appearance="dark"] .watermark-position-field { border-color: var(--line); }
+:root[data-appearance="dark"] .tool-main.active { background: var(--accent-solid); color: var(--accent-on); }
+:root[data-appearance="dark"] .tool-main.active:hover:not(:disabled) { background: var(--accent-hover); }
+:root[data-appearance="dark"] .tool-main:hover:not(.active):not(:disabled), :root[data-appearance="dark"] .tool-caret:hover:not(:disabled),
+:root[data-appearance="dark"] .tool-menu-item:hover:not(.active):not(:disabled) { background: var(--accent-hover-bg); color: var(--accent-dark); }
+:root[data-appearance="dark"] .tool-menu-item.active:hover:not(:disabled) { background: var(--selected-bg); color: var(--selected-ink); }
+:root[data-appearance="dark"] .tool-menu-item.active, :root[data-appearance="dark"] .tool-caret.open,
+:root[data-appearance="dark"] .tool-main.active + .tool-caret { background: var(--selected-bg); color: var(--selected-ink); }
+:root[data-appearance="dark"] .compare-button.active,
+:root[data-appearance="dark"] .lock-button.locked,
+:root[data-appearance="dark"] .watermark-position-grid button[aria-pressed="true"] { background: var(--selected-bg); color: var(--selected-ink); border-color: var(--accent-border); }
+:root[data-appearance="dark"] .compare-button:hover:not(.active):not(:disabled) { background: var(--accent-hover-bg); color: var(--accent-dark); border-color: var(--accent-border); }
+:root[data-appearance="dark"] .auto-frame-layer .layer-action:hover:not(:disabled) { background: rgba(255,255,255,.17); color: #fff; }
+:root[data-appearance="dark"] .layer-frame-thumb, :root[data-appearance="dark"] .frame-layer .layer-name { color: var(--accent-dark); }
+:root[data-appearance="dark"] .zoom-value-input, :root[data-appearance="dark"] .zoom-button,
+:root[data-appearance="dark"] .zoom-control, :root[data-appearance="dark"] .adjustment-number:focus { color: var(--ink-soft); }
+:root[data-appearance="dark"] .adjustment-number:focus { background: var(--surface-raised); }
+:root[data-appearance="dark"] { scrollbar-color: var(--scroll-thumb) var(--surface-soft); }
+
+.lock-button:hover:not(.locked):not(:disabled),
+.select-wrap select:hover:not(:disabled),
+.packaging-control button:hover:not([aria-pressed="true"]):not(:disabled),
+.watermark-position-grid button:hover:not([aria-pressed="true"]):not(:disabled),
+.watermark-field input:not([type="color"]):hover:not(:disabled),
+.watermark-field select:hover:not(:disabled) {
+  background: var(--accent-hover-bg);
+  border-color: var(--accent-border);
+}
+.input-with-unit:hover:not(:focus-within):has(input:not(:disabled)) { border-color: var(--accent-border); }
+.property-section > summary:hover { color: var(--accent-dark); }
+.check-row:hover input:not(:checked):not(:disabled) + .custom-check { background: var(--accent-hover-bg); border-color: var(--accent-border); }
+#watermarkToggle:hover:not([aria-checked="true"]):not(:disabled) {
+  background: var(--accent-hover-bg);
+  box-shadow: 0 0 0 1px var(--accent-border);
+}
+:root[data-appearance="dark"] .tool-caret.open { background: var(--selected-bg); color: var(--selected-ink); }
+:root[data-appearance="dark"] .settings-menu-button[aria-expanded="true"] { background: var(--selected-bg); border-color: var(--accent-border); }

@@ -1,0 +1,390 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f8f7">
+  <meta name="description" content="MI4ME — 디자인 이미지를 한 번에 정리하고 후처리하는 배치 이미지 스튜디오">
+  <title>MI4ME Studio</title>
+  <link rel="icon" type="image/png" sizes="16x16" href="./assets/favicon-16.png?v=20261216">
+  <link rel="icon" type="image/png" sizes="32x32" href="./assets/favicon-32.png?v=20261216">
+  <link rel="icon" type="image/png" sizes="48x48" href="./assets/favicon-48.png?v=20261216">
+  <script>
+    (function () {
+      var root = document.documentElement;
+      var accents = ["#238965", "#6F6184", "#F1A386", "#FFD793", "#7DD1F3"];
+      var accent = "#6F6184", appearance = "light";
+      try {
+        var saved = JSON.parse(localStorage.getItem("mi4me.preferences.v1") || "null");
+        var savedAccent = saved && String(saved.accentColor || "").toUpperCase();
+        if (accents.indexOf(savedAccent) !== -1) accent = savedAccent;
+        if (saved && ["system", "dark", "light"].indexOf(saved.appearanceMode) !== -1) appearance = saved.appearanceMode;
+      } catch (error) {}
+      var systemDark = appearance === "system" && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+      root.dataset.accent = accent;
+      root.dataset.appearance = appearance === "dark" || systemDark ? "dark" : "light";
+      root.style.setProperty("--accent", accent);
+    })();
+  </script>
+  <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./theme.css">
+  <script src="./scene-core.js" defer></script>
+  <script src="./export-destination.js" defer></script>
+  <script src="./theme.js" defer></script>
+  <script src="./preferences.js" defer></script>
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand-lockup">
+        <div class="brand-mark" aria-hidden="true">MI<span>4</span>ME</div>
+        <div class="brand-divider"></div>
+        <input id="projectName" class="project-name" value="프로젝트" aria-label="프로젝트 이름">
+      </div>
+      <div class="toolbar-actions">
+        <div class="history-actions" aria-label="편집 기록">
+          <button id="undoButton" class="icon-button" title="실행 취소" aria-label="실행 취소" disabled></button>
+          <button id="redoButton" class="icon-button" title="다시 실행" aria-label="다시 실행" disabled></button>
+        </div>
+        <button id="saveProject" class="button button-quiet save-project" title="MI4ME 설정과 작업 저장">
+          <span class="button-icon" id="saveIcon"></span><span>설정 저장</span>
+        </button>
+        <button id="loadProject" class="button button-quiet" title="저장한 MI4ME 설정과 작업 불러오기">설정 불러오기</button>
+        <button id="importButton" class="button button-quiet">
+          <span class="button-icon" id="importIcon"></span><span>이미지 추가</span>
+        </button>
+        <div class="settings-control" id="settingsControl">
+          <button id="settingsMenuButton" class="button button-quiet settings-menu-button" type="button" title="환경설정" aria-label="환경설정" aria-expanded="false" aria-controls="settingsPopover">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+          </button>
+          <div id="settingsPopover" class="settings-popover" role="region" aria-label="환경설정" hidden>
+            <section class="settings-section theme-settings">
+              <h2>테마 설정</h2>
+              <div class="accent-swatches" role="group" aria-label="강조색">
+                <button type="button" data-accent-color="#6F6184" aria-label="보라색" aria-pressed="true"></button>
+                <button type="button" data-accent-color="#FFD793" aria-label="노란색" aria-pressed="false"></button>
+                <button type="button" data-accent-color="#F1A386" aria-label="살구색" aria-pressed="false"></button>
+                <button type="button" data-accent-color="#7DD1F3" aria-label="하늘색" aria-pressed="false"></button>
+                <button type="button" data-accent-color="#238965" aria-label="기본 녹색" aria-pressed="false"></button>
+              </div>
+            </section>
+            <section class="settings-section appearance-settings">
+              <h2>다크모드</h2>
+              <span class="select-wrap"><select id="appearanceSelect" aria-label="다크모드">
+                <option value="system">시스템 설정</option><option value="dark">다크모드</option><option value="light" selected>설정 안 함</option>
+              </select><span class="select-chevron"></span></span>
+            </section>
+            <section class="settings-section destination-settings">
+              <h2>저장 위치</h2>
+              <button id="chooseExportFolder" class="button button-quiet folder-choose" type="button"><span class="button-icon" id="chooseFolderIcon"></span>폴더 선택</button>
+              <div class="destination-display" aria-live="polite">
+                <span id="exportDestinationName">로컬 저장</span>
+                <button id="authorizeExportFolder" class="text-button" type="button" hidden>권한 허용</button>
+              </div>
+              <button id="resetExportFolder" class="text-button destination-reset" type="button">저장 위치 복원</button>
+            </section>
+          </div>
+        </div>
+        <input id="fileInput" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" multiple hidden>
+        <input id="projectFileInput" type="file" accept="application/json,.json" hidden>
+      </div>
+    </header>
+
+    <main class="workspace-grid">
+      <aside class="layers-panel">
+        <div class="panel-heading" id="workspaceRootDrop" title="여기에 레이어를 놓으면 작업 공간 최상위로 이동합니다.">
+          <div>
+            <div class="eyebrow">WORKSPACE</div>
+            <h1>작업 공간</h1>
+          </div>
+          <button id="addImageButton" class="small-icon-button" aria-label="새 작업 공간 레이어 만들기" title="새 레이어 만들기"></button>
+        </div>
+        <div class="layer-toolbar">
+          <div class="search-wrap"><span id="searchIcon"></span><input id="searchInput" type="search" placeholder="파일 이름 검색" aria-label="파일 이름 검색"></div>
+          <button id="selectAllButton" class="text-button">전체 선택</button>
+        </div>
+        <div class="layers-summary"><span id="layerCount">레이어 0개</span><span class="summary-dot"></span><span id="selectionSummary">0개 선택</span></div>
+        <div id="imageList" class="image-list" aria-label="이미지와 프레임 레이어 목록"></div>
+      </aside>
+
+      <section class="studio-panel">
+        <div id="canvasArea" class="canvas-area">
+          <div class="canvas-grid-pattern" aria-hidden="true"></div>
+          <div class="canvas-actions" aria-label="작업 공간 보기 설정">
+            <button id="fitButton" class="text-button">화면 맞춤</button>
+            <button id="selectionZoomButton" class="text-button" title="선택한 항목에 맞춤 (Shift+2)">선택 맞춤</button>
+            <div class="zoom-control">
+              <button id="zoomOut" class="zoom-button" aria-label="축소">−</button>
+              <input id="zoomValue" class="zoom-value-input" value="40%" aria-label="확대 비율 입력" title="확대 비율을 입력하세요. Enter를 눌러 적용합니다.">
+              <button id="zoomIn" class="zoom-button" aria-label="확대">+</button>
+            </div>
+            <button id="zoom100Button" class="text-button" title="100% 확대 (Shift+0)">100%</button>
+          </div>
+          <div id="dropOverlay" class="drop-overlay">
+            <div class="drop-card"><span id="dropLargeIcon"></span><strong>이미지를 놓아주세요</strong><span>JPG, PNG, WebP 파일을 한 번에 추가할 수 있어요.</span></div>
+          </div>
+          <div id="boardWorld" class="board-world" aria-label="작업 대지"></div>
+          <div id="smartGuides" class="smart-guides" aria-hidden="true"></div>
+          <div id="rotationEditor" class="rotation-editor" hidden>
+            <input id="rotationAngleInput" type="text" inputmode="decimal" aria-label="회전 각도 (도)"><span aria-hidden="true">°</span>
+          </div>
+          <div id="rotationReadout" class="rotation-readout" aria-hidden="true" hidden></div>
+          <div id="lassoBox" class="lasso-box" hidden></div>
+          <svg id="lassoOverlay" class="lasso-overlay" aria-hidden="true" hidden><path id="lassoPath"></path></svg>
+          <div id="contextMenu" class="context-menu" role="menu" hidden></div>
+          <div id="toolMenu" class="tool-menu" role="menu" hidden></div>
+        </div>
+          <div id="canvasToolDock" class="tool-dock" role="toolbar" aria-label="캔버스 도구">
+            <div class="tool-group">
+              <button id="selectToolButton" class="tool-main active" data-tool="select" title="선택 도구" aria-label="선택 도구"><span id="selectToolIcon"></span></button>
+              <button class="tool-caret" data-menu="select" aria-label="선택 도구 메뉴"><span></span></button>
+            </div>
+            <span class="tool-divider"></span>
+            <div class="tool-group">
+              <button id="frameToolButton" class="tool-main" data-tool="frame" title="프레임 도구 (F)" aria-label="프레임 도구"><span id="frameToolIcon"></span></button>
+              <button class="tool-caret" data-menu="frame" aria-label="프레임 프리셋 메뉴"><span></span></button>
+            </div>
+            <div class="tool-group">
+              <button id="shapeToolButton" class="tool-main" data-tool="rect" title="도형 도구 (R)" aria-label="도형 도구"><span id="shapeToolIcon"></span></button>
+              <button class="tool-caret" data-menu="shape" aria-label="도형 도구 메뉴"><span></span></button>
+            </div>
+            <span class="tool-divider"></span>
+            <button id="penToolButton" class="tool-main" data-tool="pen" title="펜 도구 (P)" aria-label="펜 도구"><span id="penToolIcon"></span></button>
+            <button id="textToolButton" class="tool-main" data-tool="text" title="텍스트 도구 (T)" aria-label="텍스트 도구"><span id="textToolIcon"></span></button>
+            <span class="tool-divider"></span>
+            <button id="collapseToolbar" class="toolbar-chevron" type="button" aria-label="도구 모음 접기" aria-controls="canvasToolDock" aria-expanded="true"><span aria-hidden="true"></span></button>
+          </div>
+      </section>
+
+      <aside class="properties-panel">
+        <div id="propertiesView" class="properties-view">
+          <div class="properties-header">
+            <div><div class="eyebrow">PROPERTIES</div></div>
+          </div>
+          <div id="emptyProperties" class="empty-properties">
+            <span class="empty-properties-icon" id="propertiesEmptyIcon"></span>
+            <strong id="emptyPropertiesTitle">선택한 항목이 없습니다</strong>
+            <span id="emptyPropertiesHint">프레임이나 도형을 추가하거나<br>이미지를 가져오세요.</span>
+          </div>
+          <div id="autoFrameProperties" class="auto-frame-properties" hidden>
+            <div class="apply-target auto-frame-target">
+              <span class="auto-frame-icon"><img src="./assets/auto-layer-icon.png" alt="" draggable="false"></span>
+              <div class="target-copy"><strong>AUTO LAYER</strong><span>기본 출력 규격</span></div>
+            </div>
+            <details class="property-section" open>
+              <summary><span class="section-icon" aria-hidden="true">▦</span><span>기본 대지 규격</span><span class="section-chevron"></span></summary>
+              <div class="section-content">
+                <label class="field"><span>비율</span><span class="select-wrap"><select id="autoFrameRatio"><option value="16:9">16:9</option><option value="4:3">4:3</option><option value="1:1">1:1</option><option value="3:2">3:2</option><option value="custom">사용자 지정</option></select><span class="select-chevron"></span></span></label>
+                <div class="dimension-row">
+                  <label class="field"><span>너비</span><span class="input-with-unit"><input id="autoFrameWidth" class="numeric-select-input" type="text" inputmode="numeric" min="1" max="10000" value="700"><em>px</em></span></label>
+                  <label class="field"><span>높이</span><span class="input-with-unit"><input id="autoFrameHeight" class="numeric-select-input" type="text" inputmode="numeric" min="1" max="10000" value="525"><em>px</em></span></label>
+                  <button id="autoFrameAspectLock" class="lock-button locked" type="button" title="비율 잠금" aria-label="AUTO FRAME 비율 잠금"></button>
+                </div>
+                <label class="field"><span>기본 맞춤</span><span class="select-wrap"><select id="autoFrameFitMode"><option value="cover">채우기 · Cover</option><option value="contain">맞추기 · Contain</option></select><span class="select-chevron"></span></span></label>
+              </div>
+            </details>
+            <details class="property-section" open>
+              <summary><span class="section-icon" aria-hidden="true">◐</span><span>공유 이미지 보정</span><span class="section-chevron"></span></summary>
+              <div class="section-content adjustment-content" id="autoAdjustmentControls"></div>
+            </details>
+            <details class="property-section" id="autoFrameExportSettings" open>
+              <summary><span class="section-icon" id="autoExportSettingsIcon"></span><span>출력 설정</span><span class="section-chevron"></span></summary>
+              <div class="section-content auto-export-content">
+                <label class="field format-field"><span>파일 형식</span><span class="select-wrap"><select id="autoFormatSelect"><option value="image/jpeg">JPG</option><option value="image/png" selected>PNG</option><option value="image/webp">WebP</option></select><span class="select-chevron"></span></span></label>
+                <label class="slider-control quality-control" id="autoQualityControl"><span class="slider-title"><span>JPG 품질</span><output id="autoQualityOutput">90%</output></span><input id="autoQualitySlider" type="range" min="50" max="100" value="90"></label>
+              </div>
+            </details>
+            <div class="auto-frame-counts">
+              <div><span>하위 Frame</span><strong id="autoFrameChildCount">0</strong></div>
+              <div><span>규격 연동</span><strong id="autoFrameLinkedCount">0</strong></div>
+              <div><span>개별 규격</span><strong id="autoFrameIndependentCount">0</strong></div>
+            </div>
+            <button id="linkAllAutoFrames" class="secondary-action">모든 하위 Frame 규격 연동</button>
+            <button id="rearrangeAutoFrames" class="secondary-action">Frame 자동 재배치</button>
+          </div>
+          <div id="workspaceLayerProperties" class="auto-frame-properties workspace-layer-properties" hidden>
+            <div class="apply-target workspace-layer-target">
+              <span class="target-avatar">WL</span>
+              <div class="target-copy"><strong id="workspaceLayerName">Layer</strong><span>공유 속성</span></div>
+            </div>
+            <details class="property-section" open>
+              <summary><span class="section-icon" aria-hidden="true">◐</span><span>공유 이미지 보정</span><span class="section-chevron"></span></summary>
+              <div class="section-content adjustment-content" id="workspaceAdjustmentControls"></div>
+            </details>
+            <details class="property-section" id="workspaceLayerExportSettings" open>
+              <summary><span class="section-icon" id="workspaceExportSettingsIcon"></span><span>출력 설정</span><span class="section-chevron"></span></summary>
+              <div class="section-content auto-export-content">
+                <label class="field format-field"><span>파일 형식</span><span class="select-wrap"><select id="layerFormatSelect"><option value="image/jpeg">JPG</option><option value="image/png" selected>PNG</option><option value="image/webp">WebP</option></select><span class="select-chevron"></span></span></label>
+                <label class="slider-control quality-control" id="layerQualityControl"><span class="slider-title"><span>JPG 품질</span><output id="layerQualityOutput">90%</output></span><input id="layerQualitySlider" type="range" min="50" max="100" value="90"></label>
+              </div>
+            </details>
+          </div>
+          <div id="canvasObjectProperties" class="canvas-object-properties" hidden>
+            <div class="apply-target">
+              <span class="target-avatar" id="objectAvatar">1</span>
+              <div class="target-copy"><strong id="canvasObjectName">선택한 항목</strong></div>
+              <button id="deleteCanvasObjects" class="target-all-button">삭제</button>
+            </div>
+            <details id="frameSizeSection" class="property-section frame-size-section" open hidden>
+              <summary><span class="section-icon" aria-hidden="true">▦</span><span>기본 대지 규격</span><span class="section-chevron"></span></summary>
+              <div class="section-content frame-size-content">
+                <label class="field"><span>비율</span><span class="select-wrap"><select id="frameAspectRatio"><option value="16:9">16:9</option><option value="4:3">4:3</option><option value="1:1">1:1</option><option value="3:2">3:2</option><option value="custom">사용자 지정</option></select><span class="select-chevron"></span></span></label>
+                <div class="dimension-row">
+                  <label class="field"><span>너비</span><span class="input-with-unit"><input id="frameWidth" class="numeric-select-input" type="text" inputmode="numeric" min="1" max="10000"><em>px</em></span></label>
+                  <label class="field"><span>높이</span><span class="input-with-unit"><input id="frameHeight" class="numeric-select-input" type="text" inputmode="numeric" min="1" max="10000"><em>px</em></span></label>
+                  <button id="frameAspectLock" class="lock-button locked" type="button" title="비율 잠금" aria-label="프레임 비율 잠금"></button>
+                </div>
+              </div>
+            </details>
+            <div id="objectDimensionRow" class="object-dimensions">
+              <label class="field"><span>너비</span><span class="input-with-unit"><input id="objectWidth" class="numeric-select-input" type="text" inputmode="numeric" min="1" max="10000"><em>px</em></span></label>
+              <label class="field"><span>높이</span><span class="input-with-unit"><input id="objectHeight" class="numeric-select-input" type="text" inputmode="numeric" min="1" max="10000"><em>px</em></span></label>
+            </div>
+            <div id="objectPositionRow" class="object-dimensions object-position-row">
+              <label class="field"><span>X</span><span class="input-with-unit"><input id="objectX" class="numeric-select-input" type="text" inputmode="decimal"><em>px</em></span></label>
+              <label class="field"><span>Y</span><span class="input-with-unit"><input id="objectY" class="numeric-select-input" type="text" inputmode="decimal"><em>px</em></span></label>
+            </div>
+            <div class="object-dimensions object-transform-row">
+              <label class="field"><span>회전</span><span class="input-with-unit"><input id="objectRotation" class="numeric-select-input" type="text" inputmode="decimal"><em>°</em></span></label>
+              <label id="objectOpacityField" class="field"><span>불투명도</span><span class="input-with-unit"><input id="objectOpacity" class="numeric-select-input" type="text" inputmode="decimal"><em>%</em></span></label>
+            </div>
+            <label id="imageFillModeField" class="field object-mode-field"><span>이미지 맞춤</span><span class="select-wrap"><select id="imageFillMode"><option value="cover">채우기</option><option value="contain">맞추기</option><option value="tile">바둑판</option><option value="original">원본 크기</option></select><span class="select-chevron"></span></span></label>
+            <label id="frameSizeLinkField" class="check-row object-clip-field" hidden><input id="frameSizeLinked" type="checkbox"><span class="custom-check"></span><span>Auto Frame 규격 연동</span></label>
+            <label id="frameBackgroundField" class="field frame-background-field" hidden><span>배경색</span><input id="frameBackgroundColor" type="color" value="#ffffff" aria-label="프레임 배경색"></label>
+          </div>
+          <div id="imageSettingsView" hidden>
+        <details class="property-section" id="imageDimensionSection" open>
+          <summary><span class="section-icon" id="dimensionsIcon"></span><span>크기</span><span class="section-chevron"></span></summary>
+          <div class="section-content">
+            <div class="dimension-row">
+              <label class="field"><span>너비</span><span class="input-with-unit"><input id="widthInput" class="numeric-select-input" type="text" inputmode="numeric" min="1" max="10000" value="2400"><em>px</em></span></label>
+              <label class="field"><span>높이</span><span class="input-with-unit"><input id="heightInput" class="numeric-select-input" type="text" inputmode="numeric" min="1" max="10000" value="1600"><em>px</em></span></label>
+              <button id="aspectLock" class="lock-button locked" title="비율 잠금" aria-label="비율 잠금"></button>
+            </div>
+            <div class="object-dimensions image-object-transform-row">
+              <label class="field"><span>회전</span><span class="input-with-unit"><input id="imageObjectRotation" class="numeric-select-input" type="text" inputmode="decimal"><em>°</em></span></label>
+              <label class="field"><span>불투명도</span><span class="input-with-unit"><input id="imageObjectOpacity" class="numeric-select-input" type="text" inputmode="decimal"><em>%</em></span></label>
+            </div>
+          </div>
+        </details>
+
+        <details class="property-section" open>
+          <summary><span class="section-icon" id="adjustIcon"></span><span>이미지 보정</span><span class="section-chevron"></span></summary>
+          <div class="section-content adjustment-content">
+            <div id="smartLassoControls" class="smart-lasso-controls" hidden>
+              <label class="smart-lasso-toggle"><span>Smart Selection</span><input id="smartSelectionToggle" type="checkbox" aria-label="Smart Selection"><span class="smart-lasso-switch" aria-hidden="true"></span></label>
+            </div>
+            <div id="localAdjustmentHint" class="local-adjustment-hint" hidden></div>
+            <label class="slider-control"><span class="slider-title"><span>밝기</span><input id="brightnessNumber" class="adjustment-number numeric-select-input" type="text" inputmode="decimal" min="-100" max="100" step="0.1" value="0" aria-label="밝기 수치"></span><input id="brightnessSlider" type="range" min="-100" max="100" step="0.1" value="0"><span class="slider-range"><span>어둡게</span><span>밝게</span></span></label>
+            <label class="slider-control"><span class="slider-title"><span>대비</span><input id="contrastNumber" class="adjustment-number numeric-select-input" type="text" inputmode="decimal" min="-100" max="100" step="0.1" value="0" aria-label="대비 수치"></span><input id="contrastSlider" type="range" min="-100" max="100" step="0.1" value="0"><span class="slider-range"><span>낮게</span><span>높게</span></span></label>
+            <label class="slider-control"><span class="slider-title"><span>채도</span><input id="saturationNumber" class="adjustment-number numeric-select-input" type="text" inputmode="decimal" min="-100" max="100" step="0.1" value="0" aria-label="채도 수치"></span><input id="saturationSlider" type="range" min="-100" max="100" step="0.1" value="0"><span class="slider-range"><span>차분하게</span><span>선명하게</span></span></label>
+            <label class="slider-control"><span class="slider-title"><span>색온도</span><input id="temperatureNumber" class="adjustment-number numeric-select-input" type="text" inputmode="decimal" min="-100" max="100" step="0.1" value="0" aria-label="색온도 수치"></span><input id="temperatureSlider" type="range" min="-100" max="100" step="0.1" value="0"><span class="slider-range"><span>차갑게</span><span>따뜻하게</span></span></label>
+            <button id="resetAdjustmentsButton" class="reset-adjustments">보정값 초기화</button>
+          </div>
+        </details>
+
+        <details class="property-section" open>
+          <summary><span class="section-icon" id="exportSettingsIcon"></span><span>출력 설정</span><span class="section-chevron"></span></summary>
+          <div class="section-content">
+            <label class="field format-field"><span>파일 형식</span><span class="select-wrap"><select id="formatSelect"><option value="image/jpeg">JPG</option><option value="image/png" selected>PNG</option><option value="image/webp">WebP</option></select><span class="select-chevron"></span></span></label>
+            <label class="slider-control quality-control" id="qualityControl"><span class="slider-title"><span>JPG 품질</span><output id="qualityOutput">90%</output></span><input id="qualitySlider" type="range" min="50" max="100" value="90"></label>
+          </div>
+        </details>
+          </div>
+        </div>
+        <div id="frameToolPanel" class="frame-tool-panel" hidden>
+          <div class="properties-header"><div><div class="eyebrow">FRAME</div><h2>프레임 추가</h2></div></div>
+          <p class="frame-tool-note">크기를 선택하거나 캔버스에서 드래그해 대지를 만드세요.</p>
+          <div class="frame-preset-list">
+            <details class="frame-category"><summary>태블릿<span class="section-chevron"></span></summary>
+              <button class="frame-preset" data-name="iPad" data-width="820" data-height="1180"><span>iPad</span><em>820 × 1180</em></button>
+              <button class="frame-preset" data-name="iPad 가로" data-width="1180" data-height="820"><span>iPad 가로</span><em>1180 × 820</em></button>
+            </details>
+            <details class="frame-category"><summary>데스크톱<span class="section-chevron"></span></summary>
+              <button class="frame-preset" data-name="Desktop" data-width="1440" data-height="900"><span>Desktop</span><em>1440 × 900</em></button>
+              <button class="frame-preset" data-name="Desktop HD" data-width="1920" data-height="1080"><span>Desktop HD</span><em>1920 × 1080</em></button>
+            </details>
+            <details class="frame-category" open><summary>프레젠테이션<span class="section-chevron"></span></summary>
+              <button class="frame-preset" data-name="슬라이드 16:9" data-width="1920" data-height="1080"><span>슬라이드 16:9</span><em>1920 × 1080</em></button>
+              <button class="frame-preset" data-name="슬라이드 4:3" data-width="1024" data-height="768"><span>슬라이드 4:3</span><em>1024 × 768</em></button>
+            </details>
+            <details class="frame-category"><summary>스마트워치<span class="section-chevron"></span></summary>
+              <button class="frame-preset" data-name="Watch" data-width="396" data-height="484"><span>Watch</span><em>396 × 484</em></button>
+            </details>
+            <details class="frame-category"><summary>종이<span class="section-chevron"></span></summary>
+              <button class="frame-preset" data-name="A4 세로" data-width="794" data-height="1123"><span>A4 세로</span><em>794 × 1123</em></button>
+              <button class="frame-preset" data-name="A4 가로" data-width="1123" data-height="794"><span>A4 가로</span><em>1123 × 794</em></button>
+            </details>
+            <details class="frame-category"><summary>소셜 미디어<span class="section-chevron"></span></summary>
+              <button class="frame-preset" data-name="정사각형 게시물" data-width="1080" data-height="1080"><span>정사각형 게시물</span><em>1080 × 1080</em></button>
+              <button class="frame-preset" data-name="스토리" data-width="1080" data-height="1920"><span>스토리</span><em>1080 × 1920</em></button>
+            </details>
+          </div>
+          <div class="properties-footer"><span class="status-pulse"></span><span>프레임 도구</span><span class="footer-separator">·</span><span>빈 대지</span></div>
+        </div>
+      </aside>
+
+      <section class="batch-panel">
+        <div id="toolbarRestore" class="toolbar-restore" hidden>
+          <button id="restoreToolbar" class="toolbar-chevron" type="button" aria-label="도구 모음 펼치기" aria-controls="canvasToolDock" aria-expanded="false"><span aria-hidden="true"><svg viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m4 8 4-4 4 4"/></svg></span></button>
+        </div>
+        <div class="batch-heading">
+          <div class="batch-title"><span class="eyebrow">BATCH MANAGER</span><span id="batchCount" class="count-pill">0</span></div>
+          <div class="batch-controls">
+            <div class="watermark-control" id="watermarkControl">
+              <div class="watermark-buttons">
+                <button id="watermarkSettingsButton" type="button" title="워터마크 설정" aria-label="워터마크 설정" aria-expanded="false" aria-controls="watermarkPanel"><span id="watermarkIcon" aria-hidden="true"></span></button>
+                <button id="watermarkToggle" type="button" role="switch" aria-label="워터마크 켜기" aria-checked="false"><span></span></button>
+              </div>
+              <div id="watermarkPanel" class="watermark-panel" role="dialog" aria-label="워터마크 설정" hidden>
+                <div class="watermark-panel-heading"><strong>워터마크 설정</strong><button id="watermarkClose" type="button" aria-label="워터마크 설정 닫기">×</button></div>
+                <div id="watermarkPreview" class="watermark-preview" aria-label="워터마크 미리보기"></div>
+                <label class="watermark-field">유형<select id="watermarkType"><option value="text">텍스트</option><option value="image">이미지 / 로고</option></select></label>
+                <div id="watermarkTextFields">
+                  <label class="watermark-field">텍스트<input id="watermarkText" type="text" placeholder="서명 또는 이름"></label>
+                  <div class="watermark-field-row">
+                    <label class="watermark-field">글꼴<select id="watermarkFont"><option>Arial</option><option>Georgia</option><option>Verdana</option><option>Times New Roman</option><option>sans-serif</option><option>serif</option><option>monospace</option></select></label>
+                    <label class="watermark-field">굵기<select id="watermarkWeight"><option value="400">Regular</option><option value="500">Medium</option><option value="600">Semibold</option><option value="700">Bold</option></select></label>
+                    <label class="watermark-field">색상<input id="watermarkColor" type="color" value="#ffffff"></label>
+                  </div>
+                </div>
+                <div id="watermarkImageFields" hidden>
+                  <div class="watermark-logo-actions"><button id="watermarkLogoChoose" type="button">로고 선택 / 교체</button><button id="watermarkLogoRemove" type="button">제거</button></div>
+                  <span id="watermarkLogoName" class="watermark-logo-name"></span>
+                  <input id="watermarkLogoInput" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+                </div>
+                <div class="watermark-field-row">
+                  <label class="watermark-field">크기 (%)<input id="watermarkSize" type="number" min="0.1" max="100" step="0.1"></label>
+                  <label class="watermark-field">불투명도 (%)<input id="watermarkOpacity" type="number" min="0" max="100" step="1"></label>
+                  <label class="watermark-field">여백 (%)<input id="watermarkMargin" type="number" min="0" max="49" step="0.1"></label>
+                </div>
+                <div class="watermark-position-field"><span>위치</span><div class="watermark-position-grid" role="group" aria-label="워터마크 위치">
+                  <button type="button" data-watermark-position="0" aria-label="왼쪽 위"></button><button type="button" data-watermark-position="1" aria-label="가운데 위"></button><button type="button" data-watermark-position="2" aria-label="오른쪽 위"></button>
+                  <button type="button" data-watermark-position="3" aria-label="왼쪽 가운데"></button><button type="button" data-watermark-position="4" aria-label="중앙"></button><button type="button" data-watermark-position="5" aria-label="오른쪽 가운데"></button>
+                  <button type="button" data-watermark-position="6" aria-label="왼쪽 아래"></button><button type="button" data-watermark-position="7" aria-label="가운데 아래"></button><button type="button" data-watermark-position="8" aria-label="오른쪽 아래"></button>
+                </div></div>
+              </div>
+            </div>
+            <div class="packaging-control" role="group" aria-label="파일 묶음 방식">
+              <button id="packageIndividual" type="button" title="개별 파일로 저장" aria-label="개별 파일로 저장" aria-pressed="true"><span id="individualIcon" aria-hidden="true"></span></button>
+              <button id="packageZip" type="button" title="폴더로 묶어 저장" aria-label="폴더로 묶어 저장" aria-pressed="false"><span id="folderIcon" aria-hidden="true"></span></button>
+            </div>
+            <div class="export-split" id="exportSplit">
+              <button id="exportButton" class="button button-primary export-primary"><span class="button-icon" id="exportIcon"></span><span id="exportModeLabel">모두 내보내기</span></button>
+              <button id="exportMenuToggle" class="export-chevron" type="button" aria-label="내보내기 모드 선택" aria-haspopup="menu" aria-expanded="false"><span id="exportChevronIcon" aria-hidden="true"></span></button>
+              <div id="exportModeMenu" class="export-mode-menu" role="menu" hidden>
+                <button type="button" role="menuitemradio" data-export-mode="selection" aria-checked="false"><span class="export-check">✓</span>선택 내보내기</button>
+                <button type="button" role="menuitemradio" data-export-mode="layers" aria-checked="false"><span class="export-check">✓</span>레이어 내보내기</button>
+                <button type="button" role="menuitemradio" data-export-mode="all" aria-checked="true"><span class="export-check">✓</span>모두 내보내기</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div id="batchStrip" class="batch-strip"></div>
+      </section>
+    </main>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  </div>
+</body>
+</html>
